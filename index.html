@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>zakuwamy.pl — System zarządzania korepetycjami</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <span class="logo-zakuwamy">zakuwamy</span><span class="logo-dot">.</span><span class="logo-pl">pl</span>
+    </div>
+
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="switchRole('admin',this)">Admin</button>
+      <button class="role-tab" onclick="switchRole('tutor',this)">Korepetytor</button>
+      <button class="role-tab" onclick="switchRole('student',this)">Uczeń / rodzic</button>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Przycisk użytkownika -->
+      <button class="user-btn" id="user-btn" onclick="toggleMenu(event)">
+        <span class="user-name" id="user-label">Admin</span>
+        <div class="avatar" id="user-av">AD</div>
+      </button>
+
+      <!-- Dropdown menu -->
+      <div class="user-menu" id="user-menu">
+        <div class="menu-header">
+          <div class="menu-name" id="menu-name">Admin</div>
+          <div class="menu-role" id="menu-role">Administrator</div>
+        </div>
+
+        <div class="menu-section-label">Zmień konto</div>
+        <div class="menu-accounts" id="menu-accounts">
+          <!-- wypełniane przez JS -->
+        </div>
+
+        <div class="menu-actions">
+          <div class="menu-action" onclick="toggleTheme()">
+            <span class="ma-icon" id="theme-icon">🌙</span>
+            <span class="ma-label" id="theme-label">Tryb ciemny</span>
+            <div class="toggle-track" id="toggle-track">
+              <div class="toggle-thumb"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div id="nav-admin-el">
+        <div class="nav-section">Przegląd</div>
+        <div class="nav-item active" onclick="showSubview('admin','dashboard',this)">📊 Dashboard</div>
+        <div class="nav-section">Zarządzanie</div>
+        <div class="nav-item" onclick="showSubview('admin','korepetytorzy',this)">👨‍🏫 Korepetytorzy</div>
+        <div class="nav-item" onclick="showSubview('admin','uczniowie',this)">👨‍🎓 Uczniowie</div>
+        <div class="nav-item" onclick="showSubview('admin','grafik',this)">📅 Plan zajęć</div>
+        <div class="nav-item" onclick="showSubview('admin','platnosci',this)">💰 Płatności</div>
+      </div>
+      <div id="nav-tutor-el" style="display:none;">
+        <div class="nav-section">Moje konto</div>
+        <div class="nav-item active" onclick="showSubview('tutor','dashboard',this)">📊 Dashboard</div>
+        <div class="nav-item" onclick="showSubview('tutor','moje-lekcje',this)">📅 Moje lekcje</div>
+        <div class="nav-item" onclick="showSubview('tutor','uczniowie',this)">👨‍🎓 Moi uczniowie</div>
+      </div>
+      <div id="nav-student-el" style="display:none;">
+        <div class="nav-section">Moje konto</div>
+        <div class="nav-item active" onclick="showSubview('student','dashboard',this)">📊 Mój plan</div>
+        <div class="nav-item" onclick="showSubview('student','historia',this)">📋 Historia zajęć</div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <!-- ========== ADMIN ========== -->
+      <div class="view active" id="view-admin">
+
+        <div class="subview active" id="admin-dashboard">
+          <div class="page-header">
+            <div><div class="page-title">Dashboard</div><div class="page-sub">Dane z bazy · zakuwamy.pl</div></div>
+            <button class="btn btn-primary">+ Dodaj zajęcia</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="metric-label">Uczniowie</div><div class="metric-value">15</div><div class="metric-sub">w bazie danych</div></div>
+            <div class="metric"><div class="metric-label">Korepetytorzy</div><div class="metric-value">5</div><div class="metric-sub">5 przedmiotów</div></div>
+            <div class="metric"><div class="metric-label">Zajęcia w grafiku</div><div class="metric-value">15</div><div class="metric-sub">3 odbyte, 1 odwołana</div></div>
+            <div class="metric"><div class="metric-label">Nieopłacone</div><div class="metric-value amber">8</div><div class="metric-sub">z 15 lekcji</div></div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <div class="card-title">
+                Najbliższe zajęcia
+                <button class="btn-sm" onclick="showSubview('admin','grafik',document.querySelector('#nav-admin-el .nav-item:nth-child(5)'))">Zobacz wszystkie</button>
+              </div>
+              <table class="data">
+                <thead><tr><th>Data</th><th>Uczeń</th><th>Korepetytor</th><th>Przedmiot</th><th>Status</th></tr></thead>
+                <tbody id="tb-dashboard-lekcje"></tbody>
+              </table>
+            </div>
+            <div class="col-stack">
+              <div class="card">
+                <div class="card-title">Powiadomienia</div>
+                <div class="notif"><div class="ndot" style="background:#e05a5a;"></div><div><div class="ntext">8 lekcji oczekuje na płatność</div><div class="ntime">automatyczny alert</div></div></div>
+                <div class="notif"><div class="ndot" style="background:#4a9eff;"></div><div><div class="ntext">Lekcja Jana Kowalskiego — dziś 16:00</div><div class="ntime">za 2 godz.</div></div></div>
+                <div class="notif"><div class="ndot" style="background:#e0953a;"></div><div><div class="ntext">Lekcja Paweł Kaczmarek — odwołana</div><div class="ntime">2026-02-03</div></div></div>
+              </div>
+              <div class="card">
+                <div class="card-title">Przedmioty</div>
+                <table class="data"><tbody id="tb-przedmioty"></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subview" id="admin-korepetytorzy">
+          <div class="page-header">
+            <div><div class="page-title">Korepetytorzy</div><div class="page-sub">5 rekordów · Zatrudnieni_korepetytorzy</div></div>
+            <button class="btn btn-primary">+ Dodaj</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" placeholder="Szukaj po nazwisku..." oninput="filterTable('tb-kor',this.value)">
+            <select onchange="filterKorSubject(this.value)" id="sel-kor-sub"><option value="">Wszystkie przedmioty</option></select>
+          </div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Imię i nazwisko</th><th>Przedmioty</th><th>Lekcji</th><th>Akcje</th></tr></thead>
+              <tbody id="tb-kor"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="admin-uczniowie">
+          <div class="page-header">
+            <div><div class="page-title">Uczniowie</div><div class="page-sub">15 rekordów · Lista_uczniow</div></div>
+            <button class="btn btn-primary">+ Dodaj</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" placeholder="Szukaj po nazwisku lub mieście..." oninput="filterTable('tb-ucz',this.value)">
+          </div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Imię i nazwisko</th><th>Rok ur.</th><th>Miasto</th><th>Telefon</th><th>Email</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-ucz"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="admin-grafik">
+          <div class="page-header">
+            <div><div class="page-title">Plan zajęć</div><div class="page-sub">15 rekordów · Grafik_lekcji</div></div>
+            <button class="btn btn-primary">+ Dodaj lekcję</button>
+          </div>
+          <div class="search-bar">
+            <input type="text" placeholder="Szukaj..." oninput="filterTable('tb-grafik',this.value)">
+            <select onchange="filterGrafik('status',this.value)">
+              <option value="">Wszystkie statusy</option>
+              <option>zaplanowana</option><option>odbyta</option><option>odwołana</option>
+            </select>
+            <select onchange="filterGrafik('platnosc',this.value)">
+              <option value="">Płatność</option><option>opłacona</option><option>nieopłacona</option>
+            </select>
+          </div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Data</th><th>Uczeń</th><th>Korepetytor</th><th>Przedmiot</th><th>Min</th><th>Miejsce</th><th>Status</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-grafik"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="admin-platnosci">
+          <div class="page-header">
+            <div><div class="page-title">Płatności</div><div class="page-sub">Stan płatności z Grafik_lekcji</div></div>
+          </div>
+          <div class="metrics" style="grid-template-columns:repeat(3,1fr);">
+            <div class="metric"><div class="metric-label">Opłacone</div><div class="metric-value green">7</div></div>
+            <div class="metric"><div class="metric-label">Nieopłacone</div><div class="metric-value amber">8</div></div>
+            <div class="metric"><div class="metric-label">Odwołane</div><div class="metric-value red">1</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Nieopłacone lekcje</div>
+            <table class="data">
+              <thead><tr><th>Uczeń</th><th>Korepetytor</th><th>Przedmiot</th><th>Data</th><th>Min</th><th>Status lekcji</th></tr></thead>
+              <tbody id="tb-nieoplacone"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /view-admin -->
+
+      <!-- ========== KOREPETYTOR ========== -->
+      <div class="view" id="view-tutor">
+
+        <div class="subview active" id="tutor-dashboard">
+          <div class="page-header">
+            <div><div class="page-title">Moje zajęcia</div><div class="page-sub" id="tutor-name-sub">Wybierz konto z menu w prawym górnym rogu</div></div>
+          </div>
+          <div class="metrics" id="tutor-metrics">
+            <div class="metric"><div class="metric-label">Moi uczniowie</div><div class="metric-value" id="tm-ucz">—</div></div>
+            <div class="metric"><div class="metric-label">Lekcji łącznie</div><div class="metric-value" id="tm-lek">—</div></div>
+            <div class="metric"><div class="metric-label">Godzin</div><div class="metric-value" id="tm-godz">—</div></div>
+            <div class="metric"><div class="metric-label">Nieopłacone</div><div class="metric-value amber" id="tm-nieo">—</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Plan lekcji</div>
+            <table class="data">
+              <thead><tr><th>Data</th><th>Uczeń</th><th>Przedmiot</th><th>Min</th><th>Miejsce</th><th>Status</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-tutor-lekcje"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="tutor-moje-lekcje">
+          <div class="page-header"><div class="page-title">Historia lekcji</div></div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>Data</th><th>Uczeń</th><th>Przedmiot</th><th>Min</th><th>Miejsce</th><th>Status</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-tutor-hist"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="tutor-uczniowie">
+          <div class="page-header"><div class="page-title">Moi uczniowie</div></div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>Imię i nazwisko</th><th>Rok ur.</th><th>Telefon</th><th>Email</th><th>Lekcji</th></tr></thead>
+              <tbody id="tb-tutor-ucz"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /view-tutor -->
+
+      <!-- ========== UCZEŃ ========== -->
+      <div class="view" id="view-student">
+
+        <div class="subview active" id="student-dashboard">
+          <div class="page-header">
+            <div><div class="page-title">Mój plan zajęć</div><div class="page-sub" id="student-name-sub">Wybierz konto z menu w prawym górnym rogu</div></div>
+          </div>
+          <div class="metrics" id="student-metrics">
+            <div class="metric"><div class="metric-label">Wszystkich lekcji</div><div class="metric-value" id="sm-all">—</div></div>
+            <div class="metric"><div class="metric-label">Odbyte</div><div class="metric-value green" id="sm-odby">—</div></div>
+            <div class="metric"><div class="metric-label">Zaplanowane</div><div class="metric-value" id="sm-zapl">—</div></div>
+            <div class="metric"><div class="metric-label">Do opłacenia</div><div class="metric-value amber" id="sm-nieo">—</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Zaplanowane zajęcia</div>
+            <table class="data">
+              <thead><tr><th>Data</th><th>Korepetytor</th><th>Przedmiot</th><th>Min</th><th>Miejsce</th><th>Status</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-student-lekcje"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subview" id="student-historia">
+          <div class="page-header"><div class="page-title">Historia zajęć</div></div>
+          <div class="card">
+            <table class="data">
+              <thead><tr><th>Data</th><th>Korepetytor</th><th>Przedmiot</th><th>Min</th><th>Status</th><th>Płatność</th></tr></thead>
+              <tbody id="tb-student-hist"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /view-student -->
+
+    </div><!-- /main -->
+  </div><!-- /layout -->
+</div><!-- /shell -->
+
+<script>
+// ===================== BAZA DANYCH =====================
+const korepetytorzy = [
+  {id:1,imie:'Anna',nazwisko:'Nowak'},
+  {id:2,imie:'Piotr',nazwisko:'Kowalczyk'},
+  {id:3,imie:'Magdalena',nazwisko:'Wiśniewska'},
+  {id:4,imie:'Tomasz',nazwisko:'Lewandowski'},
+  {id:5,imie:'Katarzyna',nazwisko:'Dąbrowska'},
+];
+const przedmioty = [
+  {id:1,nazwa:'Matematyka'},{id:2,nazwa:'Fizyka'},
+  {id:3,nazwa:'Chemia'},{id:4,nazwa:'Język angielski'},{id:5,nazwa:'Informatyka'},
+];
+const kor_przedmiot = [
+  {kid:1,pid:1},{kid:1,pid:4},{kid:2,pid:1},{kid:2,pid:2},
+  {kid:3,pid:3},{kid:3,pid:1},{kid:4,pid:5},{kid:4,pid:1},
+  {kid:5,pid:4},{kid:5,pid:2},
+];
+const uczniowie = [
+  {id:1,imie:'Jan',nazwisko:'Kowalski',rok:2008,miasto:'Warszawa',tel:'500111222',email:'jan.k@example.com'},
+  {id:2,imie:'Anna',nazwisko:'Mazur',rok:2007,miasto:'Warszawa',tel:'500222333',email:'anna.m@example.com'},
+  {id:3,imie:'Paweł',nazwisko:'Kaczmarek',rok:2009,miasto:'Piaseczno',tel:'500333444',email:'pawel.k@example.com'},
+  {id:4,imie:'Klaudia',nazwisko:'Zielińska',rok:2008,miasto:'Marki',tel:'500444555',email:'klaudia.z@example.com'},
+  {id:5,imie:'Michał',nazwisko:'Wójcik',rok:2007,miasto:'Warszawa',tel:'500555666',email:'michal.w@example.com'},
+  {id:6,imie:'Natalia',nazwisko:'Kamińska',rok:2009,miasto:'Ząbki',tel:'500666777',email:'natalia.k@example.com'},
+  {id:7,imie:'Karol',nazwisko:'Piotrowski',rok:2008,miasto:'Warszawa',tel:'500777888',email:'karol.p@example.com'},
+  {id:8,imie:'Ola',nazwisko:'Grabowska',rok:2007,miasto:'Pruszków',tel:'500888999',email:'ola.g@example.com'},
+  {id:9,imie:'Bartek',nazwisko:'Lis',rok:2008,miasto:'Warszawa',tel:'501111111',email:'bartek.l@example.com'},
+  {id:10,imie:'Julia',nazwisko:'Sikora',rok:2007,miasto:'Legionowo',tel:'501222222',email:'julia.s@example.com'},
+  {id:11,imie:'Adam',nazwisko:'Czarnecki',rok:2009,miasto:'Warszawa',tel:'501333333',email:'adam.c@example.com'},
+  {id:12,imie:'Zofia',nazwisko:'Kubiak',rok:2008,miasto:'Marki',tel:'501444444',email:'zofia.k@example.com'},
+  {id:13,imie:'Filip',nazwisko:'Baran',rok:2007,miasto:'Warszawa',tel:'501555555',email:'filip.b@example.com'},
+  {id:14,imie:'Wiktoria',nazwisko:'Król',rok:2009,miasto:'Ząbki',tel:'501666666',email:'wiktoria.k@example.com'},
+  {id:15,imie:'Mateusz',nazwisko:'Pawlak',rok:2008,miasto:'Piaseczno',tel:'501777777',email:'mateusz.p@example.com'},
+];
+const grafik = [
+  {id:1,uid:1,kid:1,pid:1,data:'2026-02-01 16:00',czas:60,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:2,uid:2,kid:2,pid:2,data:'2026-02-01 17:00',czas:90,lok:'Stacjonarnie',status:'zaplanowana',platnosc:'opłacona'},
+  {id:3,uid:3,kid:3,pid:3,data:'2026-02-02 15:30',czas:60,lok:'Online',status:'odbyta',platnosc:'opłacona'},
+  {id:4,uid:4,kid:4,pid:5,data:'2026-02-02 18:00',czas:120,lok:'Stacjonarnie',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:5,uid:5,kid:1,pid:4,data:'2026-02-03 16:00',czas:60,lok:'Online',status:'odwołana',platnosc:'nieopłacona'},
+  {id:6,uid:6,kid:5,pid:4,data:'2026-02-03 17:30',czas:60,lok:'Stacjonarnie',status:'odbyta',platnosc:'opłacona'},
+  {id:7,uid:7,kid:2,pid:1,data:'2026-02-04 16:00',czas:90,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:8,uid:8,kid:4,pid:1,data:'2026-02-04 18:00',czas:60,lok:'Stacjonarnie',status:'zaplanowana',platnosc:'opłacona'},
+  {id:9,uid:9,kid:1,pid:1,data:'2026-02-05 16:00',czas:60,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:10,uid:10,kid:2,pid:2,data:'2026-02-05 17:30',czas:90,lok:'Stacjonarnie',status:'odbyta',platnosc:'opłacona'},
+  {id:11,uid:11,kid:3,pid:3,data:'2026-02-06 15:00',czas:60,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:12,uid:12,kid:5,pid:4,data:'2026-02-06 18:00',czas:60,lok:'Stacjonarnie',status:'odbyta',platnosc:'opłacona'},
+  {id:13,uid:13,kid:4,pid:1,data:'2026-02-07 16:30',czas:90,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+  {id:14,uid:14,kid:5,pid:2,data:'2026-02-07 18:30',czas:60,lok:'Stacjonarnie',status:'odbyta',platnosc:'opłacona'},
+  {id:15,uid:15,kid:2,pid:1,data:'2026-02-08 17:00',czas:60,lok:'Online',status:'zaplanowana',platnosc:'nieopłacona'},
+];
+
+// ===================== STAN =====================
+let currentRole = 'admin';
+let currentTutorId  = 1;
+let currentStudentId = 1;
+let isDark = true;
+
+// ===================== HELPERS =====================
+const uczen  = id => { const u = uczniowie.find(x=>x.id===id);      return u ? u.imie+' '+u.nazwisko : '–'; };
+const kor    = id => { const k = korepetytorzy.find(x=>x.id===id);  return k ? k.imie+' '+k.nazwisko : '–'; };
+const przed  = id => { const p = przedmioty.find(x=>x.id===id);     return p ? p.nazwa : '–'; };
+const fDate  = d  => d.substring(0,16);
+const sBadge = s  => { const m={zaplanowana:'b-info',odbyta:'b-ok',odwołana:'b-red'}; return `<span class="badge ${m[s]||'b-gray'}">${s}</span>`; };
+const pBadge = p  => `<span class="badge ${p==='opłacona'?'b-ok':'b-warn'}">${p}</span>`;
+const initials = (imie,nazwisko) => (imie[0]+nazwisko[0]).toUpperCase();
+
+// ===================== THEME =====================
+function toggleTheme() {
+  isDark = !isDark;
+  document.body.classList.toggle('light', !isDark);
+  document.getElementById('theme-icon').textContent  = isDark ? '🌙' : '☀️';
+  document.getElementById('theme-label').textContent = isDark ? 'Tryb ciemny' : 'Tryb jasny';
+  document.getElementById('toggle-track').classList.toggle('on', isDark);
+}
+
+// ===================== DROPDOWN MENU =====================
+function toggleMenu(e) {
+  e.stopPropagation();
+  document.getElementById('user-menu').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  document.getElementById('user-menu').classList.remove('open');
+});
+
+function buildMenu() {
+  const container = document.getElementById('menu-accounts');
+  let html = '';
+
+  if (currentRole === 'admin') {
+    html += menuAccount('AD', 'Administrator', 'Admin', null, 'admin', true);
+  } else if (currentRole === 'tutor') {
+    korepetytorzy.forEach(k => {
+      const preds = kor_przedmiot.filter(kp=>kp.kid===k.id).map(kp=>przed(kp.pid)).join(', ');
+      html += menuAccount(initials(k.imie,k.nazwisko), k.imie+' '+k.nazwisko, preds, k.id, 'tutor', k.id===currentTutorId);
+    });
+  } else {
+    uczniowie.forEach(u => {
+      html += menuAccount(initials(u.imie,u.nazwisko), u.imie+' '+u.nazwisko, u.miasto, u.id, 'student', u.id===currentStudentId);
+    });
+  }
+  container.innerHTML = html;
+}
+
+function menuAccount(av, name, sub, id, role, active) {
+  return `<div class="menu-account ${active?'active-account':''}" onclick="selectAccount(${JSON.stringify(id)}, '${role}')">
+    <div class="ma-av">${av}</div>
+    <div class="ma-info">
+      <div class="ma-name">${name}</div>
+      <div class="ma-role">${sub}</div>
+    </div>
+    ${active ? '<div class="ma-check">✓</div>' : ''}
+  </div>`;
+}
+
+function selectAccount(id, role) {
+  if (role === 'tutor' && id !== null) {
+    currentTutorId = id;
+    renderTutorView();
+  } else if (role === 'student' && id !== null) {
+    currentStudentId = id;
+    renderStudentView();
+  }
+  document.getElementById('user-menu').classList.remove('open');
+}
+
+function updateTopbarUser(name, av, roleName) {
+  document.getElementById('user-label').textContent = name;
+  document.getElementById('user-av').textContent    = av;
+  document.getElementById('menu-name').textContent  = name;
+  document.getElementById('menu-role').textContent  = roleName;
+}
+
+// ===================== RENDER ADMIN =====================
+function renderDashboardLekcje() {
+  document.getElementById('tb-dashboard-lekcje').innerHTML = grafik.slice(0,7).map(l =>
+    `<tr><td>${fDate(l.data)}</td><td><strong>${uczen(l.uid)}</strong></td><td>${kor(l.kid)}</td><td>${przed(l.pid)}</td><td>${sBadge(l.status)}</td></tr>`
+  ).join('');
+}
+function renderPrzedmioty() {
+  document.getElementById('tb-przedmioty').innerHTML = przedmioty.map(p => {
+    const names = kor_przedmiot.filter(kp=>kp.pid===p.id).map(kp=>kor(kp.kid).split(' ')[0]);
+    const cnt   = grafik.filter(l=>l.pid===p.id).length;
+    return `<tr><td><strong>${p.nazwa}</strong></td><td style="color:var(--text-muted);font-size:11px">${names.join(', ')}</td><td style="text-align:right;color:var(--text-muted)">${cnt}</td></tr>`;
+  }).join('');
+}
+function renderKorepetytorzy() {
+  const sel = document.getElementById('sel-kor-sub');
+  if (sel.options.length === 1) przedmioty.forEach(p => sel.add(new Option(p.nazwa, p.id)));
+  document.getElementById('tb-kor').innerHTML = korepetytorzy.map(k => {
+    const preds = kor_przedmiot.filter(kp=>kp.kid===k.id).map(kp=>przed(kp.pid));
+    const cnt   = grafik.filter(l=>l.kid===k.id).length;
+    return `<tr data-search="${k.nazwisko} ${k.imie}" data-subs="${preds.join(',')}">
+      <td>${k.id}</td><td><strong>${k.imie} ${k.nazwisko}</strong></td>
+      <td>${preds.map(p=>`<span class="badge b-info">${p}</span>`).join(' ')}</td>
+      <td>${cnt}</td><td><button class="btn-sm">Szczegóły</button></td></tr>`;
+  }).join('');
+}
+function renderUczniowie() {
+  document.getElementById('tb-ucz').innerHTML = uczniowie.map(u => {
+    const nieop = grafik.filter(l=>l.uid===u.id).some(l=>l.platnosc==='nieopłacona'&&l.status!=='odwołana');
+    return `<tr data-search="${u.nazwisko} ${u.imie} ${u.miasto}">
+      <td>${u.id}</td><td><strong>${u.imie} ${u.nazwisko}</strong></td>
+      <td>${u.rok}</td><td>${u.miasto}</td><td>${u.tel}</td>
+      <td style="font-size:11px">${u.email}</td>
+      <td>${nieop?'<span class="badge b-warn">zaległość</span>':'<span class="badge b-ok">ok</span>'}</td></tr>`;
+  }).join('');
+}
+function renderGrafik() {
+  document.getElementById('tb-grafik').innerHTML = grafik.map(l =>
+    `<tr data-search="${uczen(l.uid)} ${kor(l.kid)} ${przed(l.pid)}" data-status="${l.status}" data-platnosc="${l.platnosc}">
+      <td>${l.id}</td><td>${fDate(l.data)}</td>
+      <td><strong>${uczen(l.uid)}</strong></td><td>${kor(l.kid)}</td><td>${przed(l.pid)}</td>
+      <td>${l.czas}</td><td>${l.lok}</td><td>${sBadge(l.status)}</td><td>${pBadge(l.platnosc)}</td></tr>`
+  ).join('');
+}
+function renderNieoplacone() {
+  document.getElementById('tb-nieoplacone').innerHTML = grafik
+    .filter(l=>l.platnosc==='nieopłacona'&&l.status!=='odwołana')
+    .map(l=>`<tr><td><strong>${uczen(l.uid)}</strong></td><td>${kor(l.kid)}</td>
+      <td>${przed(l.pid)}</td><td>${fDate(l.data)}</td><td>${l.czas} min</td><td>${sBadge(l.status)}</td></tr>`)
+    .join('');
+}
+
+// ===================== RENDER TUTOR =====================
+function renderTutorView() {
+  const k = korepetytorzy.find(x=>x.id===currentTutorId);
+  if (!k) return;
+  updateTopbarUser(k.imie+' '+k.nazwisko, initials(k.imie,k.nazwisko), 'Korepetytor');
+  document.getElementById('tutor-name-sub').textContent = k.imie+' '+k.nazwisko;
+  const lekcje = grafik.filter(l=>l.kid===currentTutorId);
+  const uczSet  = new Set(lekcje.map(l=>l.uid));
+  document.getElementById('tm-ucz').textContent  = uczSet.size;
+  document.getElementById('tm-lek').textContent  = lekcje.length;
+  document.getElementById('tm-godz').textContent = Math.round(lekcje.reduce((s,l)=>s+l.czas,0)/60*10)/10;
+  document.getElementById('tm-nieo').textContent = lekcje.filter(l=>l.platnosc==='nieopłacona').length;
+  const rows = lekcje.map(l=>`<tr>
+    <td>${fDate(l.data)}</td><td><strong>${uczen(l.uid)}</strong></td><td>${przed(l.pid)}</td>
+    <td>${l.czas}</td><td>${l.lok}</td><td>${sBadge(l.status)}</td><td>${pBadge(l.platnosc)}</td></tr>`).join('');
+  document.getElementById('tb-tutor-lekcje').innerHTML = rows;
+  document.getElementById('tb-tutor-hist').innerHTML   = rows;
+  document.getElementById('tb-tutor-ucz').innerHTML = uczniowie
+    .filter(u=>uczSet.has(u.id))
+    .map(u=>`<tr><td><strong>${u.imie} ${u.nazwisko}</strong></td><td>${u.rok}</td>
+      <td>${u.tel}</td><td style="font-size:11px">${u.email}</td>
+      <td>${lekcje.filter(l=>l.uid===u.id).length}</td></tr>`).join('');
+  buildMenu();
+}
+
+// ===================== RENDER STUDENT =====================
+function renderStudentView() {
+  const u = uczniowie.find(x=>x.id===currentStudentId);
+  if (!u) return;
+  updateTopbarUser(u.imie+' '+u.nazwisko, initials(u.imie,u.nazwisko), 'Uczeń');
+  document.getElementById('student-name-sub').textContent = u.imie+' '+u.nazwisko;
+  const lekcje = grafik.filter(l=>l.uid===currentStudentId);
+  document.getElementById('sm-all').textContent  = lekcje.length;
+  document.getElementById('sm-odby').textContent = lekcje.filter(l=>l.status==='odbyta').length;
+  document.getElementById('sm-zapl').textContent = lekcje.filter(l=>l.status==='zaplanowana').length;
+  document.getElementById('sm-nieo').textContent = lekcje.filter(l=>l.platnosc==='nieopłacona').length;
+  document.getElementById('tb-student-lekcje').innerHTML = lekcje.map(l=>`<tr>
+    <td>${fDate(l.data)}</td><td>${kor(l.kid)}</td><td>${przed(l.pid)}</td>
+    <td>${l.czas}</td><td>${l.lok}</td><td>${sBadge(l.status)}</td><td>${pBadge(l.platnosc)}</td></tr>`).join('');
+  document.getElementById('tb-student-hist').innerHTML = lekcje.map(l=>`<tr>
+    <td>${fDate(l.data)}</td><td>${kor(l.kid)}</td><td>${przed(l.pid)}</td>
+    <td>${l.czas}</td><td>${sBadge(l.status)}</td><td>${pBadge(l.platnosc)}</td></tr>`).join('');
+  buildMenu();
+}
+
+// ===================== FILTROWANIE =====================
+function filterTable(tbId, q) {
+  document.getElementById(tbId).querySelectorAll('tr').forEach(r => {
+    r.style.display = (r.dataset.search||r.textContent).toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+function filterKorSubject(pid) {
+  document.getElementById('tb-kor').querySelectorAll('tr').forEach(r => {
+    r.style.display = (!pid || r.dataset.subs?.split(',').some(s=>s.toLowerCase().includes(przed(parseInt(pid)).toLowerCase()))) ? '' : 'none';
+  });
+}
+function filterGrafik(field, val) {
+  document.getElementById('tb-grafik').querySelectorAll('tr').forEach(r => {
+    if (field === 'status')   r.dataset.fstatus   = val;
+    if (field === 'platnosc') r.dataset.fplatnosc = val;
+    const fs = r.dataset.fstatus   || '';
+    const fp = r.dataset.fplatnosc || '';
+    r.style.display = ((!fs||r.dataset.status===fs)&&(!fp||r.dataset.platnosc===fp)) ? '' : 'none';
+  });
+}
+
+// ===================== NAWIGACJA =====================
+function showSubview(role, sub, navEl) {
+  document.querySelectorAll(`#view-${role} .subview`).forEach(v=>v.classList.remove('active'));
+  document.getElementById(`${role}-${sub}`).classList.add('active');
+  if (navEl) {
+    document.querySelectorAll(`#nav-${role}-el .nav-item`).forEach(n=>n.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+}
+
+function switchRole(role, btn) {
+  currentRole = role;
+  document.querySelectorAll('.role-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+role).classList.add('active');
+  ['admin','tutor','student'].forEach(r => {
+    document.getElementById('nav-'+r+'-el').style.display = r===role ? '' : 'none';
+  });
+  if (role === 'admin') {
+    updateTopbarUser('Admin', 'AD', 'Administrator');
+    buildMenu();
+  } else if (role === 'tutor') {
+    renderTutorView();
+  } else {
+    renderStudentView();
+  }
+}
+
+// ===================== INIT =====================
+// Domyślny toggle ciemny
+document.getElementById('toggle-track').classList.add('on');
+
+renderDashboardLekcje();
+renderPrzedmioty();
+renderKorepetytorzy();
+renderUczniowie();
+renderGrafik();
+renderNieoplacone();
+buildMenu();
+</script>
+</body>
+</html>
